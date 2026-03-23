@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Read-Aloud Task Research Project</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: linear-gradient(145deg, #f6f9fc 0%, #eef2f7 100%);
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 2rem 1rem;
+      color: #1e2f3e;
+    }
+    .task-container {
+      width: 100%;
+      max-width: 860px;
+      background: #fff;
+      border-radius: 2rem;
+      box-shadow: 0 20px 35px -12px rgba(0,0,0,.15);
+      overflow: hidden;
+    }
+    .header {
+      background: #1a3e60;
+      color: white;
+      padding: 1.5rem 2rem;
+    }
+    .header h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: .25rem; }
+    .header p { opacity: .9; font-size: .95rem; }
+    .content { padding: 2rem; }
+    .screen { display: none; animation: fadeIn .25s ease-out; }
+    .screen.active-screen { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .welcome-message, .info-card, .consent-box, .success-box {
+      border-radius: 1rem;
+      padding: 1rem 1.1rem;
+      margin-bottom: 1.2rem;
+      line-height: 1.6;
+    }
+    .welcome-message { background: #e8f0fe; }
+    .info-card { background: #eef3fa; border-left: 5px solid #2c7da0; }
+    .consent-box { background: #fef7e0; border: 1px solid #ffe6b3; }
+    .success-box { background: #dff0e6; color: #1f5e3a; }
+    .form-group { margin-bottom: 1.2rem; }
+    label { display: block; margin-bottom: .45rem; font-weight: 600; font-size: .95rem; }
+    input[type="text"] {
+      width: 100%; padding: .9rem 1rem; border: 1px solid #cbd5e1; border-radius: 1rem;
+      font-size: 1rem; text-transform: uppercase; background: #fff;
+    }
+    input[type="text"]:focus {
+      outline: none; border-color: #2c7da0; box-shadow: 0 0 0 3px rgba(44,125,160,.2);
+    }
+    .consent-check {
+      display: flex; align-items: flex-start; gap: .7rem; margin: 1rem 0 1.2rem; line-height: 1.5;
+    }
+    .consent-check input { margin-top: .2rem; width: 18px; height: 18px; flex: 0 0 18px; }
+    button {
+      width: 100%; border: none; border-radius: 999px; padding: .9rem 1.1rem; font-size: 1rem;
+      font-weight: 700; cursor: pointer; background: #2c7da0; color: white; transition: .2s ease; margin-top: .75rem;
+    }
+    button:hover:not(:disabled) { background: #1f5e7a; transform: translateY(-1px); }
+    button:disabled { background: #b0c4d9; cursor: not-allowed; opacity: .75; transform: none; }
+    .secondary-btn { background: #e9ecef; color: #1e4663; border: 1px solid #cddfe7; }
+    .secondary-btn:hover:not(:disabled) { background: #dee2e6; }
+    .record-btn { background: #dc2626; }
+    .record-btn:hover:not(:disabled) { background: #b91c1c; }
+    .record-btn.recording-active { animation: pulse 1.2s infinite; }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(220,38,38,.4); }
+      70% { box-shadow: 0 0 0 10px rgba(220,38,38,0); }
+      100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); }
+    }
+    .section-title { font-size: 1.15rem; font-weight: 700; color: #1e4663; margin-bottom: .6rem; }
+    .section-subtitle { font-size: .92rem; color: #5f7f9e; margin-bottom: 1rem; line-height: 1.5; }
+    .passage-box {
+      background: #f8fafc; border: 1px solid #dce5ec; border-radius: 1rem; padding: 1.1rem; white-space: pre-wrap;
+      line-height: 1.75; max-height: 330px; overflow-y: auto; margin: 1rem 0 1.1rem;
+    }
+    .recording-controls { display: flex; flex-wrap: wrap; gap: .8rem; margin: 1rem 0; }
+    .recording-controls button { width: auto; flex: 1 1 220px; margin-top: 0; }
+    .timer {
+      font-size: 1.8rem; font-family: monospace; font-weight: 700; text-align: center; color: #1e4663; margin: .5rem 0;
+    }
+    .status-text { text-align: center; font-size: .92rem; color: #4b6a8b; min-height: 1.4rem; margin-bottom: .7rem; }
+    .audio-player { display: none; background: #f1f5f9; border-radius: 1rem; padding: .9rem; margin: 1rem 0; }
+    .audio-player audio { width: 100%; margin-top: .5rem; }
+    .error-message {
+      display: none; color: #c2410c; background: #fff0ed; border-radius: 1rem; padding: .8rem; margin-top: 1rem;
+      font-size: .9rem; text-align: center;
+    }
+    .contact { font-size: .82rem; text-align: center; margin-top: 1.5rem; color: #5f7f9e; line-height: 1.6; }
+    .contact a { color: inherit; text-decoration: none; }
+    @media (max-width: 560px) {
+      .content { padding: 1.3rem; }
+      .header { padding: 1.2rem 1.3rem; }
+      .recording-controls { flex-direction: column; }
+      .recording-controls button { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="task-container">
+    <div class="header">
+      <h1>READ-ALOUD TASK</h1>
+      <p>RESEARCH PROJECT</p>
+    </div>
+
+    <div class="content">
+      <div id="screenCode" class="screen active-screen">
+        <div class="welcome-message">
+          <p><strong>Welcome.</strong></p>
+          <p>Please enter the same participant code you used in the first part of the research.</p>
+        </div>
+        <div class="form-group">
+          <label for="participantCodeInput">PARTICIPANT CODE</label>
+          <input type="text" id="participantCodeInput" placeholder="E.G., P001 OR ABC123" autocomplete="off" />
+        </div>
+        <button id="continueFromCodeBtn" type="button">CONTINUE</button>
+        <div id="codeErrorMsg" class="error-message"></div>
+        <div class="contact">
+          If the page does not work, please open it in Chrome or Edge and allow microphone access when prompted.
+        </div>
+      </div>
+
+      <div id="screenConsent" class="screen">
+        <div class="consent-box">
+          <p><strong>WHAT:</strong> In this task, you will make two voice recordings.</p>
+          <p><strong>PART 1:</strong> You will read a set of numbered sentences aloud.</p>
+          <p><strong>PART 2:</strong> You will then read a short text aloud.</p>
+          <p><strong>WHEN SAVED:</strong> Your two recordings will be uploaded only after you finish both parts.</p>
+          <p><strong>WHY:</strong> These recordings will be used for research on pronunciation and fluency.</p>
+          <p><strong>STORAGE:</strong> Your recordings will be stored securely in a folder linked to your participant code.</p>
+          <p><strong>OPTIONAL:</strong> Participation in this task is voluntary.</p>
+        </div>
+
+        <div class="consent-check">
+          <input type="checkbox" id="consentCheckbox" />
+          <label for="consentCheckbox" style="margin-bottom:0;">
+            I understand that my voice will be recorded for research purposes, and I consent to audio recording.
+          </label>
+        </div>
+
+        <button id="consentBtn" type="button" disabled>I CONSENT AND CONTINUE</button>
+        <button id="backToCodeBtn" type="button" class="secondary-btn">BACK</button>
+      </div>
+
+      <div id="screenRecording" class="screen">
+        <div class="section-title" id="recordingTitle">PART 1: SENTENCE RECORDING</div>
+        <div class="section-subtitle" id="recordingSubtitle">Please read the sentences aloud clearly and at your natural pace.</div>
+
+        <div class="info-card" id="participantSummary">
+          PARTICIPANT CODE: <strong id="participantCodeLabel">—</strong><br />
+          CURRENT RECORDING: <strong id="recordingTypeLabel">sentence rec</strong>
+        </div>
+
+        <div id="passageText" class="passage-box"></div>
+
+        <div class="recording-controls">
+          <button id="startRecordBtn" type="button" class="record-btn">START RECORDING</button>
+          <button id="stopRecordBtn" type="button" class="secondary-btn" disabled>STOP RECORDING</button>
+        </div>
+
+        <div id="timerDisplay" class="timer">00:00</div>
+        <div id="recordingStatus" class="status-text"></div>
+
+        <div id="playbackSection" class="audio-player">
+          <div><strong>PREVIEW YOUR RECORDING</strong></div>
+          <audio id="audioPreview" controls></audio>
+        </div>
+
+        <button id="nextPartBtn" type="button" disabled>NEXT PART</button>
+        <button id="finishAndSubmitBtn" type="button" disabled>SUBMIT BOTH RECORDINGS</button>
+        <button id="restartCurrentPartBtn" type="button" class="secondary-btn">RESTART THIS PART</button>
+        <button id="backToConsentBtn" type="button" class="secondary-btn">BACK TO CONSENT</button>
+
+        <div id="recordErrorMsg" class="error-message"></div>
+      </div>
+
+      <div id="screenSuccess" class="screen">
+        <div class="success-box">
+          <strong>THANK YOU.</strong> Both recordings were submitted successfully.
+        </div>
+        <div class="info-card" id="successDetails"></div>
+        <div class="contact">
+          <a href="mailto:FAHD.ELKAMEL654@GMAIL.COM">FAHD.ELKAMEL654@GMAIL.COM</a>
+          &nbsp;&nbsp;|&nbsp;&nbsp; WHATSAPP: 0699087931<br />
+          YOUR PARTICIPATION IN THIS RESEARCH PROJECT IS GREATLY APPRECIATED.
+        </div>
+        <button id="restartBtn" type="button">START OVER FOR A NEW PARTICIPANT</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const APPSSCRIPTURL = 'https://script.google.com/macros/s/AKfycbxuGbzQtdhnvy_ZPmsLRBzIv53-j8iH5SMOJXHcaE0X1gv4-5QH_swYR5VjJF2_Gjtt/exec';
+
+    const SENTENCES_PASSAGE = `1. The infection spread after the trip.
+2. She opened the present after dinner.
+3. The theory seemed simple to everyone.
+4. Please record the final answer.
+5. Health tourism grows each year.
+6. The diamond was locked in a small box.
+7. They present the results on Friday.
+8. The mechanism worked under pressure.
+9. I object to that decision.
+10. Her criticism was brief and clear.
+11. The subject of the talk was familiar.
+12. The theme appeared again later.
+13. Diabetes affects many adults.
+14. The task looked impossible at first.
+15. He kept the record in his bag.
+16. She began therapy in April.
+17. The object was under the chair.
+18. The diagnosis came this morning.
+19. They subject the samples to heat.
+20. This rule is important for everyone.`;
+
+    const TEXT_PASSAGE = `The meeting began with a short discussion about public health and tourism. One student presented a report on diabetes and early diagnosis. Another student objected to part of the theory, but the criticism remained calm and useful. Later, the group discussed an important therapy plan and the mechanism behind it. Before leaving, one participant picked up a record and a small diamond model from the table.`;
+
+    const screens = {
+      code: document.getElementById('screenCode'),
+      consent: document.getElementById('screenConsent'),
+      recording: document.getElementById('screenRecording'),
+      success: document.getElementById('screenSuccess')
+    };
+
+    const codeInput = document.getElementById('participantCodeInput');
+    const continueFromCodeBtn = document.getElementById('continueFromCodeBtn');
+    const codeErrorMsg = document.getElementById('codeErrorMsg');
+    const consentCheckbox = document.getElementById('consentCheckbox');
+    const consentBtn = document.getElementById('consentBtn');
+    const backToCodeBtn = document.getElementById('backToCodeBtn');
+    const backToConsentBtn = document.getElementById('backToConsentBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const recordingTitle = document.getElementById('recordingTitle');
+    const recordingSubtitle = document.getElementById('recordingSubtitle');
+    const participantCodeLabel = document.getElementById('participantCodeLabel');
+    const recordingTypeLabel = document.getElementById('recordingTypeLabel');
+    const passageText = document.getElementById('passageText');
+    const startRecordBtn = document.getElementById('startRecordBtn');
+    const stopRecordBtn = document.getElementById('stopRecordBtn');
+    const nextPartBtn = document.getElementById('nextPartBtn');
+    const finishAndSubmitBtn = document.getElementById('finishAndSubmitBtn');
+    const restartCurrentPartBtn = document.getElementById('restartCurrentPartBtn');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const recordingStatus = document.getElementById('recordingStatus');
+    const recordErrorMsg = document.getElementById('recordErrorMsg');
+    const playbackSection = document.getElementById('playbackSection');
+    const audioPreview = document.getElementById('audioPreview');
+    const successDetails = document.getElementById('successDetails');
+
+    let participantCode = '';
+    let currentStep = 1;
+    let mediaRecorder = null;
+    let mediaStream = null;
+    let audioChunks = [];
+    let recordedBlob = null;
+    let recordingTimer = null;
+    let recordingSeconds = 0;
+    let currentMimeType = 'audio/webm';
+    let currentExtension = 'webm';
+    let previewUrl = '';
+    let sentenceBlob = null;
+    let textBlob = null;
+    let sentenceMimeType = 'audio/webm';
+    let textMimeType = 'audio/webm';
+    let sentenceExtension = 'webm';
+    let textExtension = 'webm';
+    let isUploading = false;
+    let uploadedFiles = { sentenceRec: null, textRec: null };
+
+    function showScreen(name) {
+      Object.values(screens).forEach(screen => screen.classList.remove('active-screen'));
+      if (screens[name]) screens[name].classList.add('active-screen');
+    }
+
+    function setError(element, message) {
+      element.textContent = message;
+      element.style.display = 'block';
+      clearTimeout(element._hideTimer);
+      element._hideTimer = setTimeout(() => {
+        element.style.display = 'none';
+      }, 6000);
+    }
+
+    function clearError(element) {
+      element.textContent = '';
+      element.style.display = 'none';
+      clearTimeout(element._hideTimer);
+    }
+
+    function sanitizeCode(value) {
+      return String(value || '')
+        .trim()
+        .toUpperCase()
+        .replace(/[\\/:*?"<>|#%{}$!'@+=`~&]/g, '')
+        .replace(/\s+/g, '_');
+    }
+
+    function getCurrentRecordingType() {
+      return currentStep === 1 ? 'sentence rec' : 'text rec';
+    }
+
+    function getCurrentPassage() {
+      return currentStep === 1 ? SENTENCES_PASSAGE : TEXT_PASSAGE;
+    }
+
+    function updateRecordingScreen() {
+      const type = getCurrentRecordingType();
+      participantCodeLabel.textContent = participantCode || '—';
+      recordingTypeLabel.textContent = type;
+      passageText.textContent = getCurrentPassage();
+
+      if (currentStep === 1) {
+        recordingTitle.textContent = 'PART 1: SENTENCE RECORDING';
+        recordingSubtitle.textContent = 'Please read all numbered sentences aloud clearly and at your natural pace.';
+        nextPartBtn.style.display = 'block';
+        finishAndSubmitBtn.style.display = 'none';
+        nextPartBtn.disabled = !sentenceBlob;
+      } else {
+        recordingTitle.textContent = 'PART 2: TEXT RECORDING';
+        recordingSubtitle.textContent = 'Please read the short text aloud clearly and at your natural pace.';
+        nextPartBtn.style.display = 'none';
+        finishAndSubmitBtn.style.display = 'block';
+        finishAndSubmitBtn.disabled = !(sentenceBlob && textBlob);
+      }
+    }
+
+    function resetPreview() {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+        previewUrl = '';
+      }
+      audioPreview.removeAttribute('src');
+      audioPreview.load();
+      playbackSection.style.display = 'none';
+    }
+
+    function updateTimerDisplay() {
+      const minutes = Math.floor(recordingSeconds / 60).toString().padStart(2, '0');
+      const seconds = (recordingSeconds % 60).toString().padStart(2, '0');
+      timerDisplay.textContent = `${minutes}:${seconds}`;
+    }
+
+    function stopTimer() {
+      if (recordingTimer) {
+        clearInterval(recordingTimer);
+        recordingTimer = null;
+      }
+    }
+
+    function startTimer() {
+      stopTimer();
+      recordingTimer = setInterval(() => {
+        recordingSeconds += 1;
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function cleanupMedia() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+      mediaRecorder = null;
+    }
+
+    function resetCurrentAttemptUI() {
+      clearError(recordErrorMsg);
+      recordedBlob = null;
+      audioChunks = [];
+      resetPreview();
+      startRecordBtn.disabled = false;
+      stopRecordBtn.disabled = true;
+      startRecordBtn.classList.remove('recording-active');
+      recordingStatus.textContent = '';
+      recordingSeconds = 0;
+      stopTimer();
+      updateTimerDisplay();
+      cleanupMedia();
+      if (currentStep === 1) {
+        nextPartBtn.disabled = !sentenceBlob;
+      } else {
+        finishAndSubmitBtn.disabled = !(sentenceBlob && textBlob);
+      }
+    }
+
+    function resetAllStoredRecordings() {
+      sentenceBlob = null;
+      textBlob = null;
+      sentenceMimeType = 'audio/webm';
+      textMimeType = 'audio/webm';
+      sentenceExtension = 'webm';
+      textExtension = 'webm';
+      uploadedFiles = { sentenceRec: null, textRec: null };
+      isUploading = false;
+    }
+
+    function getSupportedAudioConfig() {
+      if (!window.MediaRecorder) return { mimeType: '', extension: 'webm' };
+      if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) return { mimeType: 'audio/webm;codecs=opus', extension: 'webm' };
+      if (MediaRecorder.isTypeSupported('audio/webm')) return { mimeType: 'audio/webm', extension: 'webm' };
+      if (MediaRecorder.isTypeSupported('audio/mp4')) return { mimeType: 'audio/mp4', extension: 'mp4' };
+      return { mimeType: '', extension: 'webm' };
+    }
+
+    async function startRecording() {
+      clearError(recordErrorMsg);
+      if (!participantCode) {
+        setError(recordErrorMsg, 'Participant code is missing.');
+        return;
+      }
+      try {
+        const config = getSupportedAudioConfig();
+        currentMimeType = config.mimeType || 'audio/webm';
+        currentExtension = config.extension || 'webm';
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = config.mimeType ? new MediaRecorder(mediaStream, { mimeType: config.mimeType }) : new MediaRecorder(mediaStream);
+        audioChunks = [];
+        recordedBlob = null;
+        resetPreview();
+        mediaRecorder.ondataavailable = (event) => {
+          if (event.data && event.data.size > 0) audioChunks.push(event.data);
+        };
+        mediaRecorder.onstop = () => {
+          stopTimer();
+          startRecordBtn.disabled = false;
+          stopRecordBtn.disabled = true;
+          startRecordBtn.classList.remove('recording-active');
+          if (audioChunks.length > 0) {
+            recordedBlob = new Blob(audioChunks, { type: currentMimeType || 'audio/webm' });
+            previewUrl = URL.createObjectURL(recordedBlob);
+            audioPreview.src = previewUrl;
+            playbackSection.style.display = 'block';
+            if (currentStep === 1) {
+              sentenceBlob = recordedBlob;
+              sentenceMimeType = currentMimeType || 'audio/webm';
+              sentenceExtension = currentExtension || 'webm';
+              nextPartBtn.disabled = false;
+              recordingStatus.textContent = 'Sentence recording saved locally. You can re-record this part or continue to Part 2.';
+            } else {
+              textBlob = recordedBlob;
+              textMimeType = currentMimeType || 'audio/webm';
+              textExtension = currentExtension || 'webm';
+              finishAndSubmitBtn.disabled = !(sentenceBlob && textBlob);
+              recordingStatus.textContent = 'Text recording saved locally. You can re-record this part or submit both recordings.';
+            }
+          } else {
+            recordingStatus.textContent = 'No audio was captured. Please record again.';
+          }
+          cleanupMedia();
+        };
+        recordingSeconds = 0;
+        updateTimerDisplay();
+        mediaRecorder.start();
+        startRecordBtn.disabled = true;
+        stopRecordBtn.disabled = false;
+        nextPartBtn.disabled = true;
+        finishAndSubmitBtn.disabled = true;
+        startRecordBtn.classList.add('recording-active');
+        recordingStatus.textContent = 'Recording in progress...';
+        startTimer();
+      } catch (error) {
+        cleanupMedia();
+        setError(recordErrorMsg, 'Microphone access was denied or is not available in this browser.');
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+      else {
+        stopTimer();
+        cleanupMedia();
+      }
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          try { resolve(reader.result.split(',')[1]); }
+          catch (err) { reject(err); }
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    function uploadViaFormData(payload) {
+      return new Promise((resolve, reject) => {
+        const formData = new FormData();
+        Object.keys(payload).forEach(key => formData.append(key, payload[key]));
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', APPSSCRIPTURL, true);
+        xhr.onload = () => {
+          try {
+            const result = JSON.parse(xhr.responseText);
+            if (xhr.status >= 200 && xhr.status < 300 && result.success) resolve(result);
+            else reject(new Error((result && (result.error || result.message)) || ('HTTP ' + xhr.status)));
+          } catch (e) {
+            reject(new Error('Invalid server response.'));
+          }
+        };
+        xhr.onerror = () => reject(new Error('Failed to connect to the server.'));
+        xhr.send(formData);
+      });
+    }
+
+    async function submitBothRecordings() {
+      clearError(recordErrorMsg);
+      if (isUploading) return;
+      if (!(sentenceBlob && textBlob)) {
+        setError(recordErrorMsg, 'Please complete both recordings before submitting.');
+        return;
+      }
+      isUploading = true;
+      finishAndSubmitBtn.disabled = true;
+      finishAndSubmitBtn.textContent = 'UPLOADING...';
+      try {
+        const sentenceBase64 = await blobToBase64(sentenceBlob);
+        const textBase64 = await blobToBase64(textBlob);
+
+        const firstResult = await uploadViaFormData({
+          action: 'upload',
+          code: participantCode,
+          recordingType: 'sentence rec',
+          audioBase64: sentenceBase64,
+          mimeType: sentenceMimeType,
+          extension: sentenceExtension
+        });
+
+        const secondResult = await uploadViaFormData({
+          action: 'upload',
+          code: participantCode,
+          recordingType: 'text rec',
+          audioBase64: textBase64,
+          mimeType: textMimeType,
+          extension: textExtension
+        });
+
+        uploadedFiles.sentenceRec = firstResult.fileName || 'sentence rec uploaded';
+        uploadedFiles.textRec = secondResult.fileName || 'text rec uploaded';
+        showSuccess();
+      } catch (error) {
+        isUploading = false;
+        finishAndSubmitBtn.disabled = false;
+        finishAndSubmitBtn.textContent = 'SUBMIT BOTH RECORDINGS';
+        setError(recordErrorMsg, 'Upload error: ' + error.message);
+      }
+    }
+
+    function showSuccess() {
+      successDetails.innerHTML = `
+        <p><strong>PARTICIPANT CODE:</strong> ${participantCode}</p>
+        <p><strong>FIRST FILE:</strong> ${uploadedFiles.sentenceRec || 'Submitted'}</p>
+        <p><strong>SECOND FILE:</strong> ${uploadedFiles.textRec || 'Submitted'}</p>
+        <p><strong>FOLDER:</strong> read-aloud task / ${participantCode}</p>
+      `;
+      resetCurrentAttemptUI();
+      showScreen('success');
+    }
+
+    function goToPartTwo() {
+      if (!sentenceBlob) {
+        setError(recordErrorMsg, 'Please record Part 1 before moving to Part 2.');
+        return;
+      }
+      currentStep = 2;
+      resetCurrentAttemptUI();
+      updateRecordingScreen();
+      recordingStatus.textContent = 'Now record the short text. Your files will be uploaded only after both parts are completed.';
+      showScreen('recording');
+    }
+
+    function restartCurrentPart() {
+      stopRecording();
+      if (currentStep === 1) {
+        sentenceBlob = null;
+        sentenceMimeType = 'audio/webm';
+        sentenceExtension = 'webm';
+      } else {
+        textBlob = null;
+        textMimeType = 'audio/webm';
+        textExtension = 'webm';
+      }
+      resetCurrentAttemptUI();
+      updateRecordingScreen();
+      recordingStatus.textContent = 'This part has been reset. Record again when ready.';
+    }
+
+    function resetAll() {
+      participantCode = '';
+      currentStep = 1;
+      codeInput.value = '';
+      consentCheckbox.checked = false;
+      consentBtn.disabled = true;
+      clearError(codeErrorMsg);
+      clearError(recordErrorMsg);
+      resetAllStoredRecordings();
+      resetCurrentAttemptUI();
+      updateRecordingScreen();
+      showScreen('code');
+    }
+
+    continueFromCodeBtn.addEventListener('click', () => {
+      clearError(codeErrorMsg);
+      const code = sanitizeCode(codeInput.value);
+      if (!code) {
+        setError(codeErrorMsg, 'Please enter your participant code.');
+        return;
+      }
+      participantCode = code;
+      codeInput.value = code;
+      showScreen('consent');
+    });
+
+    codeInput.addEventListener('input', function () {
+      this.value = this.value.toUpperCase();
+    });
+
+    codeInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        continueFromCodeBtn.click();
+      }
+    });
+
+    consentCheckbox.addEventListener('change', () => {
+      consentBtn.disabled = !consentCheckbox.checked;
+    });
+
+    consentBtn.addEventListener('click', () => {
+      currentStep = 1;
+      resetAllStoredRecordings();
+      updateRecordingScreen();
+      resetCurrentAttemptUI();
+      showScreen('recording');
+    });
+
+    backToCodeBtn.addEventListener('click', () => {
+      showScreen('code');
+    });
+
+    backToConsentBtn.addEventListener('click', () => {
+      stopRecording();
+      resetCurrentAttemptUI();
+      showScreen('consent');
+    });
+
+    startRecordBtn.addEventListener('click', startRecording);
+    stopRecordBtn.addEventListener('click', stopRecording);
+    nextPartBtn.addEventListener('click', goToPartTwo);
+    finishAndSubmitBtn.addEventListener('click', submitBothRecordings);
+    restartCurrentPartBtn.addEventListener('click', restartCurrentPart);
+    restartBtn.addEventListener('click', resetAll);
+
+    updateRecordingScreen();
+    updateTimerDisplay();
+    showScreen('code');
+  </script>
+</body>
+</html>
